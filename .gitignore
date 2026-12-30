@@ -1,0 +1,10 @@
+# Data: licensed dataset (academic / non-commercial) and large files: do not publish
+data/
+*.parquet
+*.csv
+
+# Prototype and local files
+Code_test.ipynb
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
