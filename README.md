@@ -106,4 +106,4 @@ Then run `pipeline_510300.ipynb`, followed by `pipeline_510300_ticks.ipynb`. Raw
 **Data:** [`venvoo/china-a-share-l2-level2-limit-order-book-tick-data`](https://huggingface.co/datasets/venvoo/china-a-share-l2-level2-limit-order-book-tick-data), academic / non-commercial use.
 
 ---
-Baptiste Remy · [LinkedIn]((https://www.linkedin.com/in/baptiste-remy-809b45231/)) <!-- TODO: add your LinkedIn URL -->
+Baptiste Remy · [LinkedIn](https://www.linkedin.com/in/baptiste-remy-809b45231/) <!-- TODO: add your LinkedIn URL -->
