@@ -1,7 +1,7 @@
 # Does Order Book Imbalance predict price moves? Evidence from a Chinese ETF
 
 **Instrument:** 510300, Huatai-PineBridge CSI 300 ETF (Shanghai), the most liquid ETF on the CSI 300
-**Data:** Level-2 order book, 10 levels, one snapshot every 3 s, April to October 2026 (139 trading days, ~663k snapshots)
+**Data:** Level-2 order book, 10 levels, one snapshot every 3 s, plus tick-by-tick orders and trades, April to October 2026 (139 trading days, ~663k snapshots)
 **Question:** does the *simple* Order Book Imbalance (OBI) predict short-term price moves, and is that predictive power still exploitable once trading costs are paid?
 
 ## TL;DR
@@ -46,6 +46,12 @@ For the next tick, OBI₁ does 85 to 90 % of the job of the full model. Beyond 3
 
 Naive strategy: trade when |OBI₁| ≥ 0.8, hold 30 s, 3 s execution latency. The gross mid-to-mid edge is positive, but **+0.35 bp per trade against a ≈ 3.3 bps round-trip taker cost** (1 tick of spread plus commissions). Even an idealised passive execution at mid does not cover the commission.
 
+**4. Latency kills the edge (tick-by-tick study)**
+
+![Latency](figures/T4_latence.png)
+
+Rebuilding the order book message by message (10 ms resolution) shows that the official 3 s snapshots *lag* the real book. In real time, the AUC of OBI₁ rises to **≈ 0.74**, but the advantage is very perishable: half of it is gone after ~1 s. Even at zero latency, the gross edge (~1.2 bps per trade) stays far below the cost of crossing the spread. **The conclusion holds.**
+
 ## Methodology
 
 1. **Data extraction:** Hugging Face dataset filtered on the 510300 using parquet row-group statistics, so only a few MB are downloaded per day instead of several GB.
@@ -55,11 +61,13 @@ Naive strategy: trade when |OBI₁| ≥ 0.8, hold 30 s, 3 s execution latency. T
 5. **Signal analysis:** OBI buckets, daily Spearman IC with t-stats computed **across days**. A naive pooled t-stat would make a useless signal look highly significant (t ≈ 12 vs 1.7 for past return).
 6. **Walk-forward models:** linear and logistic regressions trained on the previous 20 days and tested on the next day, never seen before.
 7. **Economic test:** threshold strategy with execution lag, taker and idealised maker costs.
+8. **Tick-by-tick:** order book reconstruction from orders and trades, validated against the official snapshots, then real-time features and an event-driven backtest.
 
 ## Limitations
 
 - The backtest ignores market impact and queue position (crucial for a maker strategy), and allows intraday shorting: in reality the 510300 is **T+1** and shorting requires securities lending. It answers "is the signal worth more than the spread?", not "here is a deployable strategy".
 - One instrument over 7 months.
+- Data issues in the tick-by-tick feed: order/trade sequence numbers missing on 115 days (ordering rebuilt and validated) and missing messages on 18 days (excluded).
 
 ## Next steps
 
@@ -76,12 +84,15 @@ obi/
   features.py     cleaning, OBI 1/2/3/5/10, OFI, microprice, forward targets
   analysis.py     daily IC, OBI buckets, walk-forward models
   backtest.py     threshold strategy (latency, taker / maker costs)
+  ticks.py        tick-by-tick: order book reconstruction, validation, event-driven backtest
+  tick_study.py   tick-by-tick: day-by-day statistics, walk-forward
   plots.py        plotting style
 pipeline_510300.ipynb         main study (3 s snapshots), fully commented
+pipeline_510300_ticks.ipynb   tick-by-tick reconstruction and comparison
 figures/                      exported charts
 ```
 
-The notebook is commented in French; the code is in `obi/`.
+The notebook walks through each step and discusses the results; the code is in `obi/`.
 
 ## Reproduce
 
@@ -90,9 +101,9 @@ pip install -r requirements.txt
 hf auth login        # access to the dataset must be granted on its Hugging Face page
 ```
 
-Then run `pipeline_510300.ipynb`. Raw data is not included in this repository.
+Then run `pipeline_510300.ipynb`, followed by `pipeline_510300_ticks.ipynb`. Raw data is not included in this repository.
 
 **Data:** [`venvoo/china-a-share-l2-level2-limit-order-book-tick-data`](https://huggingface.co/datasets/venvoo/china-a-share-l2-level2-limit-order-book-tick-data), academic / non-commercial use.
 
 ---
-Baptiste Remy · [LinkedIn](https://www.linkedin.com/in/) <!-- TODO: add your LinkedIn URL -->
+Baptiste Remy · [LinkedIn]((https://www.linkedin.com/in/baptiste-remy-809b45231/)) <!-- TODO: add your LinkedIn URL -->
